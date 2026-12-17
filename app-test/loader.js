@@ -526,6 +526,11 @@
     setTimeout(function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }, 3000);
   }
 
+  /* مكتبة معاينة PDF خارجية ولا تلزم لعرض الصفحة؛ بدون async يبقى العرض أبيض إذا تأخر خادمها. */
+  function unblockPdfScript(html) {
+    return html.replace(/<script(?![^>]*\s(?:async|defer)\b)(?=[^>]*\ssrc=["'][^"']*\/pdf(?:\.min)?\.js["'])/gi, '<script async');
+  }
+
   var rendered = false;
   function render(html, title) {
     if (rendered) return;
@@ -535,7 +540,7 @@
       return;
     }
     rendered = true;
-    html = mapString(html);
+    html = unblockPdfScript(mapString(html));
     if (STATE.ticket) html = injectTicket(html, STATE.ticket);
     window.__ishrafInstall = installGoogleShim;
     installGoogleShim(window);
