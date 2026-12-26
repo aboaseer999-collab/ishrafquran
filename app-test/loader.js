@@ -74,7 +74,8 @@
   var BOOT_OFF_KEY = 'ishraf:noboot:' + EXEC.slice(-16);
   var BOOT_OFF_RETRY = 60 * 60 * 1000;
 
-  function mapUrl(match, query) { return query ? APP + query : HOME; }
+  // في النسخة التجريبية يبقى كل رابط داخل /app-test/ حتى لا يخرج المستخدم إلى الموقع الرسمي.
+  function mapUrl(match, query) { return query ? APP + query : (TEST_SITE ? APP : HOME); }
   function mapString(s) { return typeof s === 'string' ? s.replace(EXEC_RE, mapUrl) : s; }
   function mapDeep(v) {
     if (typeof v === 'string') return mapString(v);
