@@ -701,7 +701,8 @@
     startBoot(STATE.page, nav);
 
     var key = cacheKey(serverParams);
-    var cached = cacheGet(key);
+    // النسخة التجريبية تعرض دائماً أحدث صفحة من الخادم، لا النسخة المحفوظة في المتصفح.
+    var cached = TEST_MODE ? null : cacheGet(key);
     if (cached) {
       render(cached.html, cached.title);
       refreshCached(STATE.page, serverParams, key, cached);
