@@ -423,7 +423,8 @@
       }
       deliver(ok, {
         ok: true, authenticated: true, token: nav.token, role: s.role || '',
-        displayName: s.displayName || s.name || s.identifier || '', identifier: s.identifier || ''
+        displayName: s.displayName || s.name || s.identifier || '', identifier: s.identifier || '',
+        signer: s.signer || ''
       }, userObject);
     }, fail, userObject);
   }
