@@ -23,12 +23,14 @@ jobs:
           node-version: '20'
       - name: جلب الصفحات من Apps Script
         run: node scripts/snapshot.mjs
+      - name: جلب صفحات النسخة التجريبية
+        run: SNAPSHOT_TARGET=test node scripts/snapshot.mjs || true
       - name: حفظ التغييرات إن وُجدت
         run: |
-          if [ -n "$(git status --porcelain app/pages)" ]; then
+          if [ -n "$(git status --porcelain app/pages app-test/pages)" ]; then
             git config user.name "ishraf-snapshot-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app/pages
+            git add app/pages app-test/pages
             git commit -m "تحديث النسخ الجاهزة للصفحات"
             git push
           else
