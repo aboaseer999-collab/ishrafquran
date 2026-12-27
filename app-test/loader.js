@@ -71,7 +71,7 @@
   var EXEC = TEST_SITE ? TEST_EXEC : PROD_EXEC;
   var TEST_MODE = TEST_SITE;
   // رقم بناء النسخة التجريبية: يتغير مع كل نشر تجريبي فتُهمل النسخ المحفوظة القديمة من الصفحات.
-  var TEST_BUILD = 'v254e';
+  var TEST_BUILD = 'v254f';
   if (TEST_MODE) { PAGE_PREFIX = 'ishraf:page:test:' + TEST_BUILD + ':'; BOOT_PREFIX = 'ishraf:boot:test:'; DATA_PREFIX = 'ishraf:data:test:'; }
   var BOOT_OFF_KEY = 'ishraf:noboot:' + EXEC.slice(-16);
   var BOOT_OFF_RETRY = 60 * 60 * 1000;
@@ -267,16 +267,20 @@
     executive: [{ fn: 'securityVerifySupervisorSession', args: ['$TOKEN'] }, { fn: 'getAuthorizedExecutiveReportData', args: ['$TOKEN', { dateFrom: '', dateTo: '', venue: '', group: '', recipients: ['executive', 'education'] }] }, { fn: 'getExecutiveReports', args: ['$TOKEN'] }]
   };
 
+  var BOOT_MAX_READS = { visits: 1, executive: 1 };
+
   function startBoot(page, nav) {
     if (bootDisabled()) return;
     var d = jget(LS, BOOT_PREFIX + page) || (DEFAULT_BOOT[page] ? { calls: DEFAULT_BOOT[page] } : null);
     var rec = d && Array.isArray(d.calls) ? d.calls : null;
     if (!rec || !rec.length) return;
     var token = nav ? nav.token : storedToken();
-    var calls = [];
+    var calls = [], reads = 0, maxReads = BOOT_MAX_READS[page] || 2;
     for (var i = 0; i < rec.length && calls.length < 8; i++) {
       var c = rec[i];
       if (!c || !(AUTH_FNS[c.fn] || BOOT_READS[c.fn]) || !Array.isArray(c.args)) continue;
+      // الخادم ينفّذ الطلب الافتتاحي بالتتابع: القراءات الثقيلة الزائدة تبقى طلبات متوازية مستقلة.
+      if (BOOT_READS[c.fn] && ++reads > maxReads) continue;
       var text = JSON.stringify(c.args);
       if (c.fn === 'authPortalConsumeNavigationTicket' && nav) {
         // التذكرة محلية: يكفي التحقق من الجلسة نفسها.
