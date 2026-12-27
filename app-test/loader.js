@@ -42,7 +42,7 @@
   var LOGOUT_FNS = { authStaffPortalLogout: 1, authPortalLogout: 1 };
 
   // يتغير الرقم عند كل نشر رسمي فتُهمل نسخ الصفحات المحفوظة في المتصفحات قبل النشر.
-  var PAGE_PREFIX = 'ishraf:page:v255:';
+  var PAGE_PREFIX = 'ishraf:page:v257:';
   var BOOT_PREFIX = 'ishraf:boot:v1:';
   var DATA_PREFIX = 'ishraf:data:v1:';
   var NAV_PREFIX = 'ishraf:nav:v1:';
