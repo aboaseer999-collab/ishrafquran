@@ -70,11 +70,14 @@
   /* ---------- اختيار الخادم ---------- */
   var EXEC = TEST_SITE ? TEST_EXEC : PROD_EXEC;
   var TEST_MODE = TEST_SITE;
-  if (TEST_MODE) { PAGE_PREFIX = 'ishraf:page:test:'; BOOT_PREFIX = 'ishraf:boot:test:'; DATA_PREFIX = 'ishraf:data:test:'; }
+  // رقم بناء النسخة التجريبية: يتغير مع كل نشر تجريبي فتُهمل النسخ المحفوظة القديمة من الصفحات.
+  var TEST_BUILD = 'v255b';
+  if (TEST_MODE) { PAGE_PREFIX = 'ishraf:page:test:' + TEST_BUILD + ':'; BOOT_PREFIX = 'ishraf:boot:test:'; DATA_PREFIX = 'ishraf:data:test:'; }
   var BOOT_OFF_KEY = 'ishraf:noboot:' + EXEC.slice(-16);
   var BOOT_OFF_RETRY = 60 * 60 * 1000;
 
-  function mapUrl(match, query) { return query ? APP + query : HOME; }
+  // في النسخة التجريبية يبقى كل رابط داخل /app-test/ حتى لا يخرج المستخدم إلى الموقع الرسمي.
+  function mapUrl(match, query) { return query ? APP + query : (TEST_SITE ? APP : HOME); }
   function mapString(s) { return typeof s === 'string' ? s.replace(EXEC_RE, mapUrl) : s; }
   function mapDeep(v) {
     if (typeof v === 'string') return mapString(v);
@@ -253,16 +256,31 @@
     return t && Date.now() - t < BOOT_OFF_RETRY;
   }
 
+  // تسلسل الطلب الافتتاحي المعروف لكل صفحة: يجعل أول زيارة للصفحة طلباً واحداً بدل عدة طلبات متتالية.
+  // يُستبدل تلقائياً بما يتعلمه المتصفح من الاستخدام الفعلي.
+  var DEFAULT_BOOT = {
+    admin: [{ fn: 'authStaffPortalVerify', args: ['$TOKEN'] }, { fn: 'getSupervisorTodayTests', args: ['$TOKEN'] },
+      { fn: 'getSupervisorDashboardStats', args: ['$TOKEN', { venue: '', group: '', level: '', examStatus: '', distinguished: '', reward: '', status: '' }] }],
+    direct: [{ fn: 'securityVerifySupervisorSession', args: ['$TOKEN'] }, { fn: 'getPendingStudentsForDirectTest', args: ['$TOKEN'] }],
+    summary: [{ fn: 'securityVerifySupervisorSession', args: ['$TOKEN'] }, { fn: 'getStudentSummaryPortalData', args: ['$TOKEN', { search: '', identity: '', level: '', status: '', venue: '', group: '', teacher: '', achievement: '', dateFrom: '', dateTo: '', viewMode: 'summary' }] }],
+    visits: [{ fn: 'securityVerifySupervisorSession', args: ['$TOKEN'] }, { fn: 'getFieldVisitOptions', args: ['$TOKEN'] }, { fn: 'getFieldVisits', args: ['$TOKEN'] }],
+    executive: [{ fn: 'securityVerifySupervisorSession', args: ['$TOKEN'] }, { fn: 'getAuthorizedExecutiveReportData', args: ['$TOKEN', { dateFrom: '', dateTo: '', venue: '', group: '', recipients: ['executive', 'education'] }] }, { fn: 'getExecutiveReports', args: ['$TOKEN'] }]
+  };
+
+  var BOOT_MAX_READS = { visits: 1, executive: 1 };
+
   function startBoot(page, nav) {
     if (bootDisabled()) return;
-    var d = jget(LS, BOOT_PREFIX + page);
+    var d = jget(LS, BOOT_PREFIX + page) || (DEFAULT_BOOT[page] ? { calls: DEFAULT_BOOT[page] } : null);
     var rec = d && Array.isArray(d.calls) ? d.calls : null;
     if (!rec || !rec.length) return;
     var token = nav ? nav.token : storedToken();
-    var calls = [];
+    var calls = [], reads = 0, maxReads = BOOT_MAX_READS[page] || 2;
     for (var i = 0; i < rec.length && calls.length < 8; i++) {
       var c = rec[i];
       if (!c || !(AUTH_FNS[c.fn] || BOOT_READS[c.fn]) || !Array.isArray(c.args)) continue;
+      // الخادم ينفّذ الطلب الافتتاحي بالتتابع: القراءات الثقيلة الزائدة تبقى طلبات متوازية مستقلة.
+      if (BOOT_READS[c.fn] && ++reads > maxReads) continue;
       var text = JSON.stringify(c.args);
       if (c.fn === 'authPortalConsumeNavigationTicket' && nav) {
         // التذكرة محلية: يكفي التحقق من الجلسة نفسها.
@@ -423,7 +441,8 @@
       }
       deliver(ok, {
         ok: true, authenticated: true, token: nav.token, role: s.role || '',
-        displayName: s.displayName || s.name || s.identifier || '', identifier: s.identifier || ''
+        displayName: s.displayName || s.name || s.identifier || '', identifier: s.identifier || '',
+        signer: s.signer || ''
       }, userObject);
     }, fail, userObject);
   }
@@ -579,8 +598,8 @@
   }
 
   function fetchSnapshot(page) {
-    if (TEST_MODE || SNAPSHOT_PAGES.indexOf(page) === -1) return Promise.reject(new Error('no snapshot'));
-    return fetch(ORIGIN + '/app/pages/' + (page || 'home') + '.json', { cache: 'no-cache' })
+    if (SNAPSHOT_PAGES.indexOf(page) === -1) return Promise.reject(new Error('no snapshot'));
+    return fetch(ORIGIN + (TEST_MODE ? '/app-test/pages/' : '/app/pages/') + (page || 'home') + '.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('no snapshot'); return r.json(); })
       .then(function (d) {
         if (!d || typeof d.html !== 'string') throw new Error('bad snapshot');
