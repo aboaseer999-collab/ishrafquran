@@ -72,7 +72,7 @@
   var EXEC = TEST_SITE ? TEST_EXEC : PROD_EXEC;
   var TEST_MODE = TEST_SITE;
   // رقم بناء النسخة التجريبية: يتغير مع كل نشر تجريبي فتُهمل النسخ المحفوظة القديمة من الصفحات.
-  var TEST_BUILD = 'v259';
+  var TEST_BUILD = 'v260';
   if (TEST_MODE) { PAGE_PREFIX = 'ishraf:page:test:' + TEST_BUILD + ':'; BOOT_PREFIX = 'ishraf:boot:test:'; DATA_PREFIX = 'ishraf:data:test:'; }
   var BOOT_OFF_KEY = 'ishraf:noboot:' + EXEC.slice(-16);
   var BOOT_OFF_RETRY = 60 * 60 * 1000;
